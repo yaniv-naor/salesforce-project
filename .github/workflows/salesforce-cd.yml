@@ -9,7 +9,7 @@ on:
       - main
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: salesforce-deploy-${{ github.ref_name }}
@@ -77,3 +77,17 @@ jobs:
         env:
           SF_TARGET_ENV: ${{ vars.SF_TARGET_ENV }}
         run: python salesforce-cicd/cicd.py deploy
+
+
+      - name: Create Production Tag
+        if: github.ref == 'refs/heads/main'
+        run: |
+          TAG="prod-$(date -u +'%Y%m%d-%H%M%S')-${GITHUB_RUN_ID}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git tag -a "$TAG" "$GITHUB_SHA" -m "Production deployment: $TAG"
+          git push origin "$TAG"
+
+          echo "Created production tag: $TAG"
