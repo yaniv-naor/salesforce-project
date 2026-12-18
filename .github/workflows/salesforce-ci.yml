@@ -38,6 +38,9 @@ jobs:
           npm install --global @salesforce/cli
           sf --version --json
 
+      - name: Repository hygiene
+        run: python salesforce-cicd/cicd.py hygiene
+
       - name: Copy Configuration File
         run: |
           mkdir -p config
