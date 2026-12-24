@@ -73,6 +73,9 @@ jobs:
           SF_TARGET_ENV: ${{ vars.SF_TARGET_ENV }}
         run: python salesforce-cicd/cicd.py prepare
 
+      - name: Build UIBundles
+        run: python salesforce-cicd/cicd.py uibundle
+
       - name: Deploy
         env:
           SF_TARGET_ENV: ${{ vars.SF_TARGET_ENV }}
