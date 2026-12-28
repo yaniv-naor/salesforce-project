@@ -73,6 +73,8 @@ jobs:
 
       - name: UIBundle build cache
         uses: actions/cache@v4
+        env:
+          NODE_NO_WARNINGS: 1
         with:
           path: salesforce-cicd/.runtime/cache
           key: uibundle-cache-${{ runner.os }}-${{ github.ref_name }}-${{ github.run_id }}
