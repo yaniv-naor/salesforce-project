@@ -1,10 +1,3 @@
-/**
- * REST endpoint for Web Applications forgot password functionality.
- *
- * Endpoint: POST /services/apexrest/auth/forgot-password
- *
- * Sends a password reset email to the user's registered email address.
- */
 @RestResource(urlMapping='/auth/forgot-password')
 global with sharing class UIBundleForgotPassword {
 
@@ -17,18 +10,11 @@ global with sharing class UIBundleForgotPassword {
     global static ForgotPasswordResponse forgotPassword(String username) {
         try {
             username = username.trim().toLowerCase();
-
             if (String.isBlank(username)) {
                 RestContext.response.statusCode = 400;
                 return new ErrorForgotPasswordResponse('Username is required.');
             }
-
-            if (mockSiteForgotPassword) {
-                if (mockForgotPasswordThrows) { throw new CalloutException('mock'); }
-            } else {
-                Site.forgotPassword(username);
-            }
-
+            siteForgotPassword(username);
             return new SuccessForgotPasswordResponse();
         } catch (Exception ex) {
             UIBundleAuthUtils.debugLog(ex, LoggingLevel.ERROR);
@@ -37,21 +23,24 @@ global with sharing class UIBundleForgotPassword {
         }
     }
 
+    private static void siteForgotPassword(String username) {
+        if (mockSiteForgotPassword) {
+            if (mockForgotPasswordThrows) { throw new CalloutException('mock'); }
+            return;
+        }
+        Site.forgotPassword(username);
+    }
+
     global abstract class ForgotPasswordResponse {
         protected final Boolean success;
     }
 
     global class SuccessForgotPasswordResponse extends ForgotPasswordResponse {
-        private SuccessForgotPasswordResponse() {
-            this.success = true;
-        }
+        private SuccessForgotPasswordResponse() { this.success = true; }
     }
 
     global class ErrorForgotPasswordResponse extends ForgotPasswordResponse {
         private final String error;
-        private ErrorForgotPasswordResponse(String error) {
-            this.success = false;
-            this.error = error;
-        }
+        private ErrorForgotPasswordResponse(String error) { this.success = false; this.error = error; }
     }
 }
