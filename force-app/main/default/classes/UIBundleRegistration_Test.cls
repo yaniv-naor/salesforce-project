@@ -9,6 +9,8 @@ private class UIBundleRegistration_Test {
         RestContext.response = new RestResponse();
     }
 
+    // ---- Validation failures ----
+
     @isTest
     static void testRegistrationMissingFirstName() {
         setupRestContext();
@@ -107,6 +109,95 @@ private class UIBundleRegistration_Test {
 
         System.assert(result instanceof UIBundleRegistration.ErrorRegistrationResponse);
     }
+
+    // ---- Success path (all Site methods mocked) ----
+
+    @isTest
+    static void testRegistrationSuccess() {
+        setupRestContext();
+        UIBundleRegistration.testCreateUserResult = 'fakeUserId';
+        UIBundleRegistration.testLoginResult = new PageReference('/home');
+
+        UIBundleRegistration.RegistrationRequest request = new UIBundleRegistration.RegistrationRequest();
+        request.email = 'newuser_unique_xyz@test.com';
+        request.firstName = 'Test';
+        request.lastName = 'User';
+        request.password = 'Test1234!';
+
+        Test.startTest();
+        UIBundleRegistration.RegistrationResponse result = UIBundleRegistration.registerUser(request);
+        Test.stopTest();
+
+        System.assert(result instanceof UIBundleRegistration.SuccessRegistrationResponse);
+        UIBundleRegistration.SuccessRegistrationResponse successResp =
+            (UIBundleRegistration.SuccessRegistrationResponse) result;
+        System.assertEquals(true, successResp.success);
+    }
+
+    @isTest
+    static void testRegistrationSuccessNullLogin() {
+        setupRestContext();
+        UIBundleRegistration.testCreateUserResult = 'fakeUserId';
+        UIBundleRegistration.testLoginResult = null;
+
+        UIBundleRegistration.RegistrationRequest request = new UIBundleRegistration.RegistrationRequest();
+        request.email = 'newuser_unique_abc@test.com';
+        request.firstName = 'Test';
+        request.lastName = 'User';
+        request.password = 'Test1234!';
+        request.startUrl = '/dashboard';
+
+        Test.startTest();
+        UIBundleRegistration.RegistrationResponse result = UIBundleRegistration.registerUser(request);
+        Test.stopTest();
+
+        System.assert(result instanceof UIBundleRegistration.SuccessRegistrationResponse);
+    }
+
+    // ---- Password validation failure ----
+
+    @isTest
+    static void testRegistrationPasswordValidationFails() {
+        setupRestContext();
+        UIBundleRegistration.testValidatePasswordThrows = true;
+        UIBundleRegistration.testValidatePasswordError = 'Password must be at least 8 characters';
+
+        UIBundleRegistration.RegistrationRequest request = new UIBundleRegistration.RegistrationRequest();
+        request.email = 'newuser_pass_fail@test.com';
+        request.firstName = 'Test';
+        request.lastName = 'User';
+        request.password = 'weak';
+
+        Test.startTest();
+        UIBundleRegistration.RegistrationResponse result = UIBundleRegistration.registerUser(request);
+        Test.stopTest();
+
+        System.assertEquals(400, RestContext.response.statusCode);
+        System.assert(result instanceof UIBundleRegistration.ErrorRegistrationResponse);
+    }
+
+    // ---- User creation failure ----
+
+    @isTest
+    static void testRegistrationCreateUserFails() {
+        setupRestContext();
+        UIBundleRegistration.testCreateUserThrows = true;
+
+        UIBundleRegistration.RegistrationRequest request = new UIBundleRegistration.RegistrationRequest();
+        request.email = 'newuser_create_fail@test.com';
+        request.firstName = 'Test';
+        request.lastName = 'User';
+        request.password = 'Test1234!';
+
+        Test.startTest();
+        UIBundleRegistration.RegistrationResponse result = UIBundleRegistration.registerUser(request);
+        Test.stopTest();
+
+        System.assertEquals(500, RestContext.response.statusCode);
+        System.assert(result instanceof UIBundleRegistration.ErrorRegistrationResponse);
+    }
+
+    // ---- Response class coverage ----
 
     @isTest
     static void testSuccessRegistrationResponse() {

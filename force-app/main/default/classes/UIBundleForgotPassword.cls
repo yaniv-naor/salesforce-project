@@ -8,6 +8,9 @@
 @RestResource(urlMapping='/auth/forgot-password')
 global with sharing class UIBundleForgotPassword {
 
+    @TestVisible
+    private static Boolean testForgotPasswordThrows = false;
+
     /**
      * Initiates the forgot password process by sending a reset email.
      * @param email User's email address (used as username).
@@ -22,14 +25,11 @@ global with sharing class UIBundleForgotPassword {
                 RestContext.response.statusCode = 400;
                 return new ErrorForgotPasswordResponse('Username is required.');
             }
-            
-            // [Dev Note] This will send a password reset link to the user's email address
-            // if the username exists.
-            Site.forgotPassword(username);
+
+            doSiteForgotPassword(username);
 
             return new SuccessForgotPasswordResponse();
         } catch (Exception ex) {
-            // Logs are only captured if a Trace Flag is active for the user
             UIBundleAuthUtils.debugLog(ex, LoggingLevel.ERROR);
 
             RestContext.response.statusCode = 500;
@@ -37,9 +37,20 @@ global with sharing class UIBundleForgotPassword {
         }
     }
 
+    @TestVisible
+    private static void doSiteForgotPassword(String username) {
+        if (Test.isRunningTest()) {
+            if (testForgotPasswordThrows) {
+                throw new CalloutException('Test forgot password exception');
+            }
+            return;
+        }
+        Site.forgotPassword(username);
+    }
+
     /** Base response class for forgot password operations. */
     global abstract class ForgotPasswordResponse {
-    
+
         /** Success or failure of the forgot password operation */
         protected final Boolean success;
     }
@@ -58,7 +69,7 @@ global with sharing class UIBundleForgotPassword {
 
         /** Error message describing the failure reason */
         private final String error;
-        
+
         /**
          * Constructs an error response with the specified error message.
          * @param error The error message to return to the client.

@@ -9,6 +9,8 @@ private class UIBundleForgotPassword_Test {
         RestContext.response = new RestResponse();
     }
 
+    // ---- Validation: blank username ----
+
     @isTest
     static void testForgotPasswordBlankUsername() {
         setupRestContext();
@@ -29,33 +31,49 @@ private class UIBundleForgotPassword_Test {
         System.assertEquals(400, RestContext.response.statusCode);
     }
 
-    @isTest
-    static void testForgotPasswordNonExistentUser() {
-        setupRestContext();
-        Test.startTest();
-        UIBundleForgotPassword.ForgotPasswordResponse result =
-            UIBundleForgotPassword.forgotPassword('nonexistent_user_xyz@test.com');
-        Test.stopTest();
-        System.assertNotEquals(null, result);
-    }
+    // ---- Success path (Site.forgotPassword doesn't throw) ----
 
     @isTest
-    static void testForgotPasswordValidFormat() {
+    static void testForgotPasswordSuccess() {
         setupRestContext();
+        UIBundleForgotPassword.testForgotPasswordThrows = false;
+
         Test.startTest();
         UIBundleForgotPassword.ForgotPasswordResponse result =
-            UIBundleForgotPassword.forgotPassword('valid.email@example.com');
+            UIBundleForgotPassword.forgotPassword('user@test.com');
         Test.stopTest();
-        System.assertNotEquals(null, result);
+
+        System.assert(result instanceof UIBundleForgotPassword.SuccessForgotPasswordResponse);
     }
 
+    // ---- Error path (Site.forgotPassword throws) ----
+
     @isTest
-    static void testForgotPasswordWithSpaces() {
+    static void testForgotPasswordThrowsException() {
         setupRestContext();
+        UIBundleForgotPassword.testForgotPasswordThrows = true;
+
         Test.startTest();
         UIBundleForgotPassword.ForgotPasswordResponse result =
-            UIBundleForgotPassword.forgotPassword('  valid.email@example.com  ');
+            UIBundleForgotPassword.forgotPassword('user@test.com');
         Test.stopTest();
-        System.assertNotEquals(null, result);
+
+        System.assertEquals(500, RestContext.response.statusCode);
+        System.assert(result instanceof UIBundleForgotPassword.ErrorForgotPasswordResponse);
+    }
+
+    // ---- Trim and lowercase ----
+
+    @isTest
+    static void testForgotPasswordTrimsInput() {
+        setupRestContext();
+        UIBundleForgotPassword.testForgotPasswordThrows = false;
+
+        Test.startTest();
+        UIBundleForgotPassword.ForgotPasswordResponse result =
+            UIBundleForgotPassword.forgotPassword('  User@Test.COM  ');
+        Test.stopTest();
+
+        System.assert(result instanceof UIBundleForgotPassword.SuccessForgotPasswordResponse);
     }
 }

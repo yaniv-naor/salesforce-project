@@ -10,6 +10,11 @@
 @RestResource(urlMapping='/auth/login')
 global with sharing class UIBundleLogin {
 
+    @TestVisible
+    private static PageReference testLoginResult;
+    @TestVisible
+    private static Boolean testLoginThrows = false;
+
     /**
      * Authenticates a user and returns a redirect URL.
      * @param email User's email address (used as username).
@@ -27,7 +32,7 @@ global with sharing class UIBundleLogin {
 
             PageReference loginResult;
             try {
-                loginResult = Site.login(username, password, sanitizedStartUrl);
+                loginResult = doSiteLogin(username, password, sanitizedStartUrl);
             } catch (Exception loginEx) {
                 RestContext.response.statusCode = 400;
                 return new ErrorLoginResponse('Invalid username or password.');
@@ -49,6 +54,17 @@ global with sharing class UIBundleLogin {
             RestContext.response.statusCode = 500;
             return new ErrorLoginResponse('An unexpected error occurred. Please contact your administrator.');
         }
+    }
+
+    @TestVisible
+    private static PageReference doSiteLogin(String username, String password, String startUrl) {
+        if (Test.isRunningTest()) {
+            if (testLoginThrows) {
+                throw new CalloutException('Test login exception');
+            }
+            return testLoginResult;
+        }
+        return Site.login(username, password, startUrl);
     }
 
     /**

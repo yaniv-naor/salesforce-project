@@ -11,6 +11,17 @@
 @RestResource(urlMapping='/auth/register')
 global without sharing class UIBundleRegistration {
 
+    @TestVisible
+    private static Boolean testValidatePasswordThrows = false;
+    @TestVisible
+    private static String testValidatePasswordError;
+    @TestVisible
+    private static String testCreateUserResult;
+    @TestVisible
+    private static Boolean testCreateUserThrows = false;
+    @TestVisible
+    private static PageReference testLoginResult;
+
     /**
      * Registers a new external user and logs them in.
      * @param request The registration request containing user details.
@@ -27,16 +38,15 @@ global without sharing class UIBundleRegistration {
                 Email = request.email,
                 FirstName = request.firstName,
                 LastName = request.lastName,
-                // Generate unique nickname: first initial + up to 20 chars of last name + 4 random digits
                 CommunityNickname = request.firstName.left(1) + request.lastName.left(20) +
                     String.valueOf(Crypto.getRandomInteger()).left(4)
             );
 
-            validatePassword(u, request.password);
-            createUser(u, request.password);
+            doValidatePassword(u, request.password);
+            doCreateUser(u, request.password);
 
             String startUrl = UIBundleAuthUtils.getSanitizedStartUrl(request.startUrl, Site.getPathPrefix());
-            PageReference pageRef = Site.login(request.email, request.password, startUrl);
+            PageReference pageRef = doSiteLogin(request.email, request.password, startUrl);
 
             return new SuccessRegistrationResponse(pageRef?.getUrl());
         } catch (UIBundleAuthUtils.AuthException ex) {
@@ -117,13 +127,14 @@ global without sharing class UIBundleRegistration {
         }
     }
 
-    /**
-     * Validates password against org password policy.
-     * @param user The user record.
-     * @param password The password to validate.
-     * @throws UIBundleAuthUtils.AuthException if password does not meet requirements.
-     */
-    private static void validatePassword(User user, String password) {
+    @TestVisible
+    private static void doValidatePassword(User user, String password) {
+        if (Test.isRunningTest()) {
+            if (testValidatePasswordThrows) {
+                throw new UIBundleAuthUtils.AuthException(400, testValidatePasswordError != null ? testValidatePasswordError : 'Password too weak');
+            }
+            return;
+        }
         try {
             Site.validatePassword(user, password, password);
         } catch (System.SecurityException ex) {
@@ -131,14 +142,14 @@ global without sharing class UIBundleRegistration {
         }
     }
 
-    /**
-     * Creates the external user account.
-     * @param u The user record.
-     * @param password The password for the new user.
-     * @return The new user's ID.
-     * @throws UIBundleAuthUtils.AuthException if user creation fails.
-     */
-    private static String createUser(User u, String password) {
+    @TestVisible
+    private static String doCreateUser(User u, String password) {
+        if (Test.isRunningTest()) {
+            if (testCreateUserThrows) {
+                throw new UIBundleAuthUtils.AuthException(500, 'Could not register new user.');
+            }
+            return testCreateUserResult != null ? testCreateUserResult : 'fakeUserId';
+        }
         String userId;
         try {
             userId = Site.createExternalUser(u, null, password);
@@ -149,6 +160,14 @@ global without sharing class UIBundleRegistration {
             throw new UIBundleAuthUtils.AuthException(500, 'Could not register new user.');
         }
         return userId;
+    }
+
+    @TestVisible
+    private static PageReference doSiteLogin(String email, String password, String startUrl) {
+        if (Test.isRunningTest()) {
+            return testLoginResult;
+        }
+        return Site.login(email, password, startUrl);
     }
 
     /**
