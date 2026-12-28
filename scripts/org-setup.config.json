@@ -1,0 +1,9 @@
+{
+  "permsetAssignments": {
+    "assignments": {
+      "exspark_Guest_User_Api_Access": {
+        "assignee": "guestUser"
+      }
+    }
+  }
+}

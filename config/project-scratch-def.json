@@ -7,9 +7,13 @@
     "Sites", 
     "ContactsToMultipleAccounts", 
     "ForceComPlatform", 
-    "DeferSharingCalc"
+    "DeferSharingCalc",
+    "EnableSetPasswordInApi"
   ],
   "settings": {
+    "mobileSettings": {
+      "enableS1EncryptedStoragePref2": false
+    },
     "experienceBundleSettings": {
         "enableExperienceBundleMetadata":true
     },
@@ -30,7 +34,7 @@
         "enableOmniChannel": true
     },    
     "caseSettings": {
-        "systemUserEmail": "orghashkal@mof.gov.il"
+        "systemUserEmail": "example@example.co.il"
     }, 
     "enhancedNotesSettings": {
         "enableEnhancedNotes": true
