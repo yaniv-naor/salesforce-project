@@ -12,21 +12,18 @@
 global without sharing class UIBundleRegistration {
 
     @TestVisible
-    private static Boolean testValidatePasswordThrows = false;
+    private static Boolean mockSiteMethods = false;
     @TestVisible
-    private static String testValidatePasswordError;
+    private static Boolean mockValidatePasswordThrows = false;
     @TestVisible
-    private static String testCreateUserResult;
+    private static String mockValidatePasswordError;
     @TestVisible
-    private static Boolean testCreateUserThrows = false;
+    private static String mockCreateUserResult = 'fakeUserId';
     @TestVisible
-    private static PageReference testLoginResult;
+    private static Boolean mockCreateUserThrows = false;
+    @TestVisible
+    private static PageReference mockLoginResult;
 
-    /**
-     * Registers a new external user and logs them in.
-     * @param request The registration request containing user details.
-     * @return SuccessResponse or ErrorResponse.
-     */
     @HttpPost
     global static RegistrationResponse registerUser(RegistrationRequest request) {
         Savepoint sp = Database.setSavepoint();
@@ -42,11 +39,17 @@ global without sharing class UIBundleRegistration {
                     String.valueOf(Crypto.getRandomInteger()).left(4)
             );
 
-            doValidatePassword(u, request.password);
-            doCreateUser(u, request.password);
+            validatePassword(u, request.password);
+            createUser(u, request.password);
 
             String startUrl = UIBundleAuthUtils.getSanitizedStartUrl(request.startUrl, Site.getPathPrefix());
-            PageReference pageRef = doSiteLogin(request.email, request.password, startUrl);
+
+            PageReference pageRef;
+            if (mockSiteMethods) {
+                pageRef = mockLoginResult;
+            } else {
+                pageRef = Site.login(request.email, request.password, startUrl);
+            }
 
             return new SuccessRegistrationResponse(pageRef?.getUrl());
         } catch (UIBundleAuthUtils.AuthException ex) {
@@ -60,42 +63,27 @@ global without sharing class UIBundleRegistration {
         }
     }
 
-    /**
-     * Base response class for registration.
-     */
     global abstract class RegistrationResponse {
     }
 
-    /**
-     * Success response with redirect URL.
-     */
     global class SuccessRegistrationResponse extends RegistrationResponse {
         global Boolean success = true;
         global String redirectUrl;
-
         global SuccessRegistrationResponse(String redirectUrl) {
             this.redirectUrl = redirectUrl;
         }
     }
 
-    /**
-     * Error response with error messages.
-     */
     global class ErrorRegistrationResponse extends RegistrationResponse {
         global List<String> errors;
-
         global ErrorRegistrationResponse(List<String> errors) {
             this.errors = new List<String>(errors);
         }
-
         global ErrorRegistrationResponse(String error) {
             this.errors = new List<String>{ error };
         }
     }
 
-    /**
-     * Request payload for user registration.
-     */
     global class RegistrationRequest {
         global String email;
         global String firstName;
@@ -103,10 +91,6 @@ global without sharing class UIBundleRegistration {
         global String password;
         global String startUrl;
 
-        /**
-         * Trims fields and validates required fields and business rules.
-         * @throws UIBundleAuthUtils.AuthException if validation fails.
-         */
         public void validate() {
             email = email?.trim()?.toLowerCase();
             firstName = firstName?.trim();
@@ -127,11 +111,11 @@ global without sharing class UIBundleRegistration {
         }
     }
 
-    @TestVisible
-    private static void doValidatePassword(User user, String password) {
-        if (Test.isRunningTest()) {
-            if (testValidatePasswordThrows) {
-                throw new UIBundleAuthUtils.AuthException(400, testValidatePasswordError != null ? testValidatePasswordError : 'Password too weak');
+    private static void validatePassword(User user, String password) {
+        if (mockSiteMethods) {
+            if (mockValidatePasswordThrows) {
+                throw new UIBundleAuthUtils.AuthException(400,
+                    mockValidatePasswordError != null ? mockValidatePasswordError : 'Password too weak');
             }
             return;
         }
@@ -142,13 +126,12 @@ global without sharing class UIBundleRegistration {
         }
     }
 
-    @TestVisible
-    private static String doCreateUser(User u, String password) {
-        if (Test.isRunningTest()) {
-            if (testCreateUserThrows) {
+    private static String createUser(User u, String password) {
+        if (mockSiteMethods) {
+            if (mockCreateUserThrows) {
                 throw new UIBundleAuthUtils.AuthException(500, 'Could not register new user.');
             }
-            return testCreateUserResult != null ? testCreateUserResult : 'fakeUserId';
+            return mockCreateUserResult;
         }
         String userId;
         try {
@@ -162,19 +145,6 @@ global without sharing class UIBundleRegistration {
         return userId;
     }
 
-    @TestVisible
-    private static PageReference doSiteLogin(String email, String password, String startUrl) {
-        if (Test.isRunningTest()) {
-            return testLoginResult;
-        }
-        return Site.login(email, password, startUrl);
-    }
-
-    /**
-     * Checks if a username is unique (not already taken).
-     * @param username The username to check.
-     * @return {@code true} if unique, {@code false} if already exists.
-     */
     private static Boolean isUserUnique(String username) {
         return [SELECT Id FROM User WHERE Username = :username LIMIT 1].isEmpty();
     }

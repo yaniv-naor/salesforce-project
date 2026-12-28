@@ -9,109 +9,88 @@ private class UIBundleLogin_Test {
         RestContext.response = new RestResponse();
     }
 
-    // ---- Validation tests ----
-
     @isTest
     static void testLoginMissingEmail() {
         setupRestContext();
-        Test.startTest();
         UIBundleLogin.LoginResponse result = UIBundleLogin.doLogin(null, 'password123', null);
-        Test.stopTest();
         System.assertEquals(400, RestContext.response.statusCode);
-        UIBundleLogin.ErrorLoginResponse errorResp = (UIBundleLogin.ErrorLoginResponse) result;
-        System.assert(errorResp.errors.contains('Email is required.'));
+        UIBundleLogin.ErrorLoginResponse err = (UIBundleLogin.ErrorLoginResponse) result;
+        System.assert(err.errors.contains('Email is required.'));
     }
 
     @isTest
     static void testLoginMissingPassword() {
         setupRestContext();
-        Test.startTest();
         UIBundleLogin.LoginResponse result = UIBundleLogin.doLogin('test@test.com', null, null);
-        Test.stopTest();
         System.assertEquals(400, RestContext.response.statusCode);
-        UIBundleLogin.ErrorLoginResponse errorResp = (UIBundleLogin.ErrorLoginResponse) result;
-        System.assert(errorResp.errors.contains('Password is required.'));
+        UIBundleLogin.ErrorLoginResponse err = (UIBundleLogin.ErrorLoginResponse) result;
+        System.assert(err.errors.contains('Password is required.'));
     }
 
     @isTest
     static void testLoginMissingBothFields() {
         setupRestContext();
-        Test.startTest();
         UIBundleLogin.LoginResponse result = UIBundleLogin.doLogin('', '', null);
-        Test.stopTest();
         System.assertEquals(400, RestContext.response.statusCode);
-        UIBundleLogin.ErrorLoginResponse errorResp = (UIBundleLogin.ErrorLoginResponse) result;
-        System.assertEquals(2, errorResp.errors.size());
+        UIBundleLogin.ErrorLoginResponse err = (UIBundleLogin.ErrorLoginResponse) result;
+        System.assertEquals(2, err.errors.size());
     }
-
-    // ---- Site.login returns null (login failed) ----
 
     @isTest
     static void testLoginReturnsNull() {
         setupRestContext();
-        UIBundleLogin.testLoginResult = null;
+        UIBundleLogin.mockSiteLogin = true;
+        UIBundleLogin.mockLoginResult = null;
 
-        Test.startTest();
         UIBundleLogin.LoginResponse result = UIBundleLogin.doLogin('user@test.com', 'pass123', null);
-        Test.stopTest();
 
         System.assertEquals(401, RestContext.response.statusCode);
         System.assert(result instanceof UIBundleLogin.ErrorLoginResponse);
     }
 
-    // ---- Site.login returns a PageReference (success) ----
-
     @isTest
     static void testLoginSuccess() {
         setupRestContext();
-        UIBundleLogin.testLoginResult = new PageReference('/home');
+        UIBundleLogin.mockSiteLogin = true;
+        UIBundleLogin.mockLoginResult = new PageReference('/home');
 
-        Test.startTest();
         UIBundleLogin.LoginResponse result = UIBundleLogin.doLogin('user@test.com', 'pass123', '/start');
-        Test.stopTest();
 
         System.assert(result instanceof UIBundleLogin.SuccessLoginResponse);
-        UIBundleLogin.SuccessLoginResponse successResp = (UIBundleLogin.SuccessLoginResponse) result;
-        System.assertEquals(true, successResp.success);
-        System.assertNotEquals(null, successResp.redirectUrl);
+        UIBundleLogin.SuccessLoginResponse s = (UIBundleLogin.SuccessLoginResponse) result;
+        System.assertEquals(true, s.success);
+        System.assertNotEquals(null, s.redirectUrl);
     }
-
-    // ---- Site.login throws exception ----
 
     @isTest
     static void testLoginThrowsException() {
         setupRestContext();
-        UIBundleLogin.testLoginThrows = true;
+        UIBundleLogin.mockSiteLogin = true;
+        UIBundleLogin.mockLoginThrows = true;
 
-        Test.startTest();
         UIBundleLogin.LoginResponse result = UIBundleLogin.doLogin('user@test.com', 'pass123', null);
-        Test.stopTest();
 
         System.assertEquals(400, RestContext.response.statusCode);
-        UIBundleLogin.ErrorLoginResponse errorResp = (UIBundleLogin.ErrorLoginResponse) result;
-        System.assert(errorResp.errors.contains('Invalid username or password.'));
+        UIBundleLogin.ErrorLoginResponse err = (UIBundleLogin.ErrorLoginResponse) result;
+        System.assert(err.errors.contains('Invalid username or password.'));
     }
-
-    // ---- Response class coverage ----
 
     @isTest
     static void testSuccessLoginResponse() {
-        UIBundleLogin.SuccessLoginResponse success = new UIBundleLogin.SuccessLoginResponse('/home');
-        System.assertEquals(true, success.success);
-        System.assertEquals('/home', success.redirectUrl);
+        UIBundleLogin.SuccessLoginResponse s = new UIBundleLogin.SuccessLoginResponse('/x');
+        System.assertEquals(true, s.success);
+        System.assertEquals('/x', s.redirectUrl);
     }
 
     @isTest
-    static void testErrorLoginResponseSingleMessage() {
-        UIBundleLogin.ErrorLoginResponse errorResp = new UIBundleLogin.ErrorLoginResponse('error');
-        System.assertEquals(1, errorResp.errors.size());
+    static void testErrorLoginResponseSingle() {
+        UIBundleLogin.ErrorLoginResponse e = new UIBundleLogin.ErrorLoginResponse('err');
+        System.assertEquals(1, e.errors.size());
     }
 
     @isTest
-    static void testErrorLoginResponseMultipleMessages() {
-        UIBundleLogin.ErrorLoginResponse errorResp = new UIBundleLogin.ErrorLoginResponse(
-            new List<String>{ 'err1', 'err2' }
-        );
-        System.assertEquals(2, errorResp.errors.size());
+    static void testErrorLoginResponseMulti() {
+        UIBundleLogin.ErrorLoginResponse e = new UIBundleLogin.ErrorLoginResponse(new List<String>{ 'a', 'b' });
+        System.assertEquals(2, e.errors.size());
     }
 }

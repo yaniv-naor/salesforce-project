@@ -11,17 +11,12 @@
 global with sharing class UIBundleLogin {
 
     @TestVisible
-    private static PageReference testLoginResult;
+    private static Boolean mockSiteLogin = false;
     @TestVisible
-    private static Boolean testLoginThrows = false;
+    private static PageReference mockLoginResult;
+    @TestVisible
+    private static Boolean mockLoginThrows = false;
 
-    /**
-     * Authenticates a user and returns a redirect URL.
-     * @param email User's email address (used as username).
-     * @param password User's password.
-     * @param startUrl Optional URL to redirect to after login.
-     * @return LoginResponse with redirectUrl on success, or error message on failure.
-     */
     @HttpPost
     global static LoginResponse doLogin(String email, String password, String startUrl) {
         try {
@@ -32,7 +27,12 @@ global with sharing class UIBundleLogin {
 
             PageReference loginResult;
             try {
-                loginResult = doSiteLogin(username, password, sanitizedStartUrl);
+                if (mockSiteLogin) {
+                    if (mockLoginThrows) { throw new CalloutException('mock'); }
+                    loginResult = mockLoginResult;
+                } else {
+                    loginResult = Site.login(username, password, sanitizedStartUrl);
+                }
             } catch (Exception loginEx) {
                 RestContext.response.statusCode = 400;
                 return new ErrorLoginResponse('Invalid username or password.');
@@ -56,23 +56,6 @@ global with sharing class UIBundleLogin {
         }
     }
 
-    @TestVisible
-    private static PageReference doSiteLogin(String username, String password, String startUrl) {
-        if (Test.isRunningTest()) {
-            if (testLoginThrows) {
-                throw new CalloutException('Test login exception');
-            }
-            return testLoginResult;
-        }
-        return Site.login(username, password, startUrl);
-    }
-
-    /**
-     * Validates login input fields.
-     * @param email The email to validate.
-     * @param password The password to validate.
-     * @throws UIBundleAuthUtils.AuthException if validation fails.
-     */
     private static void validateInput(String email, String password) {
         List<String> errors = new List<String>();
         if (String.isBlank(email)) {
@@ -86,15 +69,9 @@ global with sharing class UIBundleLogin {
         }
     }
 
-    /**
-     * Base response class for login.
-     */
     global abstract class LoginResponse {
     }
 
-    /**
-     * Success response with redirect URL.
-     */
     global class SuccessLoginResponse extends LoginResponse {
         global Boolean success = true;
         global String redirectUrl;
@@ -104,9 +81,6 @@ global with sharing class UIBundleLogin {
         }
     }
 
-    /**
-     * Error response with error messages.
-     */
     global class ErrorLoginResponse extends LoginResponse {
         global List<String> errors;
 
