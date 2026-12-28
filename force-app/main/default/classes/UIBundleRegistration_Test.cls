@@ -150,19 +150,18 @@ private class UIBundleRegistration_Test {
     }
 
     @isTest
-    static void testRegistrationWithStartUrl() {
+    static void testRegistrationMissingEmailAndPassword() {
         setupRestContext();
         UIBundleRegistration.RegistrationRequest request = new UIBundleRegistration.RegistrationRequest();
-        request.email = 'newuser_' + DateTime.now().getTime() + '@test.com';
+        request.email = '';
         request.firstName = 'Test';
         request.lastName = 'User';
-        request.password = 'Test1234!';
-        request.startUrl = '/dashboard';
+        request.password = '';
 
         Test.startTest();
         UIBundleRegistration.RegistrationResponse result = UIBundleRegistration.registerUser(request);
         Test.stopTest();
 
-        System.assertNotEquals(null, result);
+        System.assertEquals(400, RestContext.response.statusCode);
     }
 }
