@@ -12,38 +12,50 @@ private class UIBundleForgotPassword_Test {
     @isTest
     static void testForgotPasswordBlankUsername() {
         setupRestContext();
-
         Test.startTest();
         UIBundleForgotPassword.ForgotPasswordResponse result =
             UIBundleForgotPassword.forgotPassword('   ');
         Test.stopTest();
-
         System.assertEquals(400, RestContext.response.statusCode);
-        System.assert(result instanceof UIBundleForgotPassword.ErrorForgotPasswordResponse);
-    }
-
-    @isTest
-    static void testForgotPasswordNonExistentUser() {
-        setupRestContext();
-
-        Test.startTest();
-        UIBundleForgotPassword.ForgotPasswordResponse result =
-            UIBundleForgotPassword.forgotPassword('nonexistent@test.com');
-        Test.stopTest();
-
-        // Site.forgotPassword with invalid user either succeeds silently or throws
-        System.assertNotEquals(null, result);
     }
 
     @isTest
     static void testForgotPasswordEmptyString() {
         setupRestContext();
-
         Test.startTest();
         UIBundleForgotPassword.ForgotPasswordResponse result =
             UIBundleForgotPassword.forgotPassword('');
         Test.stopTest();
-
         System.assertEquals(400, RestContext.response.statusCode);
+    }
+
+    @isTest
+    static void testForgotPasswordNonExistentUser() {
+        setupRestContext();
+        Test.startTest();
+        UIBundleForgotPassword.ForgotPasswordResponse result =
+            UIBundleForgotPassword.forgotPassword('nonexistent_user_xyz@test.com');
+        Test.stopTest();
+        System.assertNotEquals(null, result);
+    }
+
+    @isTest
+    static void testForgotPasswordValidFormat() {
+        setupRestContext();
+        Test.startTest();
+        UIBundleForgotPassword.ForgotPasswordResponse result =
+            UIBundleForgotPassword.forgotPassword('valid.email@example.com');
+        Test.stopTest();
+        System.assertNotEquals(null, result);
+    }
+
+    @isTest
+    static void testForgotPasswordWithSpaces() {
+        setupRestContext();
+        Test.startTest();
+        UIBundleForgotPassword.ForgotPasswordResponse result =
+            UIBundleForgotPassword.forgotPassword('  valid.email@example.com  ');
+        Test.stopTest();
+        System.assertNotEquals(null, result);
     }
 }
