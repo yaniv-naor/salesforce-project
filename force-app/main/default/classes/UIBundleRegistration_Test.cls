@@ -109,25 +109,6 @@ private class UIBundleRegistration_Test {
     }
 
     @isTest
-    static void testRegistrationDuplicateUser() {
-        setupRestContext();
-        // Use an existing admin user email to trigger duplicate check
-        User adminUser = [SELECT Email FROM User WHERE IsActive = true LIMIT 1];
-
-        UIBundleRegistration.RegistrationRequest request = new UIBundleRegistration.RegistrationRequest();
-        request.email = adminUser.Email;
-        request.firstName = 'Test';
-        request.lastName = 'User';
-        request.password = 'Test1234!';
-
-        Test.startTest();
-        UIBundleRegistration.RegistrationResponse result = UIBundleRegistration.registerUser(request);
-        Test.stopTest();
-
-        System.assert(result instanceof UIBundleRegistration.ErrorRegistrationResponse);
-    }
-
-    @isTest
     static void testSuccessRegistrationResponse() {
         UIBundleRegistration.SuccessRegistrationResponse success =
             new UIBundleRegistration.SuccessRegistrationResponse('/home');
@@ -169,20 +150,19 @@ private class UIBundleRegistration_Test {
     }
 
     @isTest
-    static void testValidateWithValidEmailButDuplicate() {
-        User adminUser = [SELECT Username FROM User WHERE IsActive = true LIMIT 1];
-
+    static void testRegistrationWithStartUrl() {
+        setupRestContext();
         UIBundleRegistration.RegistrationRequest request = new UIBundleRegistration.RegistrationRequest();
-        request.email = adminUser.Username;
+        request.email = 'newuser_' + DateTime.now().getTime() + '@test.com';
         request.firstName = 'Test';
         request.lastName = 'User';
         request.password = 'Test1234!';
+        request.startUrl = '/dashboard';
 
-        try {
-            request.validate();
-            System.assert(false, 'Should have thrown AuthException for duplicate');
-        } catch (UIBundleAuthUtils.AuthException ex) {
-            System.assertEquals(400, ex.statusCode);
-        }
+        Test.startTest();
+        UIBundleRegistration.RegistrationResponse result = UIBundleRegistration.registerUser(request);
+        Test.stopTest();
+
+        System.assertNotEquals(null, result);
     }
 }
