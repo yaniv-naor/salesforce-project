@@ -33,6 +33,11 @@
                 <default>false</default>
                 <label>Mazda</label>
             </value>
+            <value>
+                <fullName>Tesla</fullName>
+                <default>false</default>
+                <label>Tesla</label>
+            </value>
         </valueSetDefinition>
     </valueSet>
 </CustomField>
