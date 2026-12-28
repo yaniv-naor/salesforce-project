@@ -35,13 +35,14 @@ private class UIBundleChangePassword_Test {
     }
 
     @isTest
-    static void testResponseClasses() {
-        UIBundleChangePassword.SuccessPasswordChangeResponse success =
-            new UIBundleChangePassword.SuccessPasswordChangeResponse();
-        System.assertNotEquals(null, success);
+    static void testChangePasswordEmptyStrings() {
+        setupRestContext();
 
-        UIBundleChangePassword.ErrorPasswordChangeResponse error =
-            new UIBundleChangePassword.ErrorPasswordChangeResponse('test error');
-        System.assertNotEquals(null, error);
+        Test.startTest();
+        UIBundleChangePassword.PasswordChangeResponse result =
+            UIBundleChangePassword.changePassword('', '');
+        Test.stopTest();
+
+        System.assert(result instanceof UIBundleChangePassword.ErrorPasswordChangeResponse);
     }
 }

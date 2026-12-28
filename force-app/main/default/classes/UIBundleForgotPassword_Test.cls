@@ -36,13 +36,14 @@ private class UIBundleForgotPassword_Test {
     }
 
     @isTest
-    static void testResponseClasses() {
-        UIBundleForgotPassword.SuccessForgotPasswordResponse success =
-            new UIBundleForgotPassword.SuccessForgotPasswordResponse();
-        System.assertNotEquals(null, success);
+    static void testForgotPasswordEmptyString() {
+        setupRestContext();
 
-        UIBundleForgotPassword.ErrorForgotPasswordResponse error =
-            new UIBundleForgotPassword.ErrorForgotPasswordResponse('test error');
-        System.assertNotEquals(null, error);
+        Test.startTest();
+        UIBundleForgotPassword.ForgotPasswordResponse result =
+            UIBundleForgotPassword.forgotPassword('');
+        Test.stopTest();
+
+        System.assertEquals(400, RestContext.response.statusCode);
     }
 }
