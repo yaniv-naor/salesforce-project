@@ -10,38 +10,52 @@ private class UIBundleChangePassword_Test {
     }
 
     @isTest
-    static void testChangePasswordNoSiteContext() {
+    static void testChangePasswordSuccess() {
         setupRestContext();
+        UIBundleChangePassword.mockSiteChangePassword = true;
 
-        Test.startTest();
         UIBundleChangePassword.PasswordChangeResponse result =
             UIBundleChangePassword.changePassword('newPass123!', 'oldPass123!');
-        Test.stopTest();
 
-        System.assertNotEquals(null, result);
+        System.assert(result instanceof UIBundleChangePassword.SuccessPasswordChangeResponse);
+    }
+
+    @isTest
+    static void testChangePasswordSecurityException() {
+        setupRestContext();
+        UIBundleChangePassword.mockSiteChangePassword = true;
+        UIBundleChangePassword.mockChangePasswordThrows = true;
+        UIBundleChangePassword.mockThrowsSecurityException = true;
+
+        UIBundleChangePassword.PasswordChangeResponse result =
+            UIBundleChangePassword.changePassword('newPass123!', 'oldPass123!');
+
+        System.assertEquals(400, RestContext.response.statusCode);
+        System.assert(result instanceof UIBundleChangePassword.ErrorPasswordChangeResponse);
+    }
+
+    @isTest
+    static void testChangePasswordSystemError() {
+        setupRestContext();
+        UIBundleChangePassword.mockSiteChangePassword = true;
+        UIBundleChangePassword.mockChangePasswordThrows = true;
+        UIBundleChangePassword.mockThrowsSecurityException = false;
+
+        UIBundleChangePassword.PasswordChangeResponse result =
+            UIBundleChangePassword.changePassword('newPass123!', 'oldPass123!');
+
+        System.assertEquals(500, RestContext.response.statusCode);
+        System.assert(result instanceof UIBundleChangePassword.ErrorPasswordChangeResponse);
     }
 
     @isTest
     static void testChangePasswordNullInputs() {
         setupRestContext();
+        UIBundleChangePassword.mockSiteChangePassword = true;
 
-        Test.startTest();
         UIBundleChangePassword.PasswordChangeResponse result =
             UIBundleChangePassword.changePassword(null, null);
-        Test.stopTest();
 
-        System.assertNotEquals(null, result);
-    }
-
-    @isTest
-    static void testChangePasswordEmptyStrings() {
-        setupRestContext();
-
-        Test.startTest();
-        UIBundleChangePassword.PasswordChangeResponse result =
-            UIBundleChangePassword.changePassword('', '');
-        Test.stopTest();
-
-        System.assertNotEquals(null, result);
+        System.assert(result instanceof UIBundleChangePassword.SuccessPasswordChangeResponse);
     }
 }
